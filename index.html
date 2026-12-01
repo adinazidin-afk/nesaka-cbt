@@ -1,49 +1,67 @@
 <!doctype html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NESAKA CBT — Admin Cloud</title>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#08152d">
+<title>NESAKA CBT | Asesmen Sumatif SMPN 1 Kadipaten</title>
 <style>
-:root{font-family:Inter,Arial,sans-serif;color:#17233d;background:#eff3f8}*{box-sizing:border-box}body{margin:0}header{background:#0d1d37;color:white;padding:18px 24px;display:flex;justify-content:space-between;align-items:center;gap:12px}header strong{font-size:20px}button{cursor:pointer;background:#245fbb;color:white;border:0;padding:11px 15px;border-radius:9px;font-weight:650}button:hover{filter:brightness(.94)}button:disabled{opacity:.5;cursor:not-allowed}.secondary{background:#e6edf8;color:#17365a}.danger{background:#9c2745}.warn{background:#f5b72d;color:#18304e}input,select,textarea{padding:11px;border-radius:8px;border:1px solid #cbd6e4;width:100%;font:inherit;background:white}input:focus,select:focus{outline:2px solid #6ca7f0}label{display:block;margin:10px 0 6px;font-weight:600;font-size:13px}main{max-width:1160px;margin:auto;padding:24px}.shell{display:grid;grid-template-columns:225px 1fr;gap:22px}.side,.panel{background:white;border:1px solid #dce4ee;border-radius:13px;padding:20px;box-shadow:0 2px 8px #14213a08}.side button{display:block;width:100%;text-align:left;margin:5px 0;background:transparent;color:#253b59}.side button.active{background:#16345e;color:white}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.stat{padding:18px;border-radius:12px;background:#f1f5fc;border:1px solid #dfebf6}.stat b{font-size:29px;display:block;margin-top:8px}.layout{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:18px}.layout h2{margin:0}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:12px;border-bottom:1px solid #e4eaf3}th{color:#5e7087}.scroll{overflow:auto}#auth{max-width:450px;margin:70px auto}#auth h1{margin-top:0}small,.muted{color:#6b7c92}.pill{padding:5px 9px;border-radius:30px;background:#daf5e4;color:#20623b;font-size:12px}.error{color:#a72840;white-space:pre-wrap}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.hidden{display:none!important}.notice{background:#fff8df;border:1px solid #e5d596;padding:12px;border-radius:9px;color:#6d550d;margin:12px 0}@media(max-width:750px){.shell{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}main{padding:12px}}
-</style></head><body>
-<header><div><strong>◈ NESAKA CBT</strong><div style="font-size:12px;color:#b9cbed">SMP NEGERI 1 KADIPATEN · 2026/2027</div></div><div id="status">Cloud Admin · Supabase</div></header>
-<main><section id="auth" class="panel"><h1>Admin / Proktor</h1><p class="muted">Masuk menggunakan akun administrator yang terdaftar di Supabase.</p><form id="login"><label>Email</label><input type="email" id="email" required autocomplete="username"><label>Password</label><input type="password" id="password" required autocomplete="current-password"><br><br><button type="submit">Masuk Admin</button><p id="loginError" class="error"></p></form></section>
-<section id="app" class="shell hidden"><nav id="nav" class="side"></nav><section class="panel"><div class="layout"><h2 id="heading">Ringkasan</h2><div><button id="refresh" class="warn">↻ Sinkronkan Data</button> <button id="logout" class="secondary">Keluar</button></div></div><p id="message" class="muted"></p><div id="content"></div></section></section></main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js"></script>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+:root{color-scheme:dark;font-family:Inter,Arial,sans-serif;--navy:#07152e;--dark:#0d1e40;--ink:#eff5ff;--muted:#bfcae2;--line:#243f71;--gold:#ffc21a;--green:#47dba5}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(165deg,#07132b 0%,#0c1a37 62%,#10254c 100%);min-height:100vh;color:var(--ink);line-height:1.5}button,input,select{font:inherit}button{cursor:pointer}a{color:inherit;text-decoration:none}
+.container{width:min(1450px,92%);margin:0 auto}header{border-bottom:1px solid #1b2e54;background:#071227e8}.nav{min-height:78px;display:flex;align-items:center;justify-content:space-between;gap:20px}.brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:-.3px}.crest{display:grid;place-items:center;background:#fff;color:#173b96;width:43px;height:45px;border-radius:13px;box-shadow:0 4px 22px #0002}.crest span{font-size:23px}.brand small{font-size:11px;display:block;font-weight:500;color:#abc3e9}.links{display:flex;align-items:center;gap:32px;color:#c5cee3}.links a:hover,.small-actions a:hover{color:white}.small-actions{display:flex;gap:10px}.small-actions a{border:1px solid #2c3d66;padding:13px 15px;border-radius:9px;background:#101b37;font-size:13px;color:#d6dfed;font-weight:650}.main{display:grid;grid-template-columns:1fr 1fr;gap:54px;padding-top:68px;padding-bottom:70px;align-items:start}.intro{padding:9px 0}.eyebrow{color:#f8c229;font-weight:700;font-size:15px}.intro h1{font-weight:800;font-size:clamp(35px,3.4vw,57px);letter-spacing:-1.9px;line-height:1.23;margin:22px 0}.intro p{font-size:19px;color:#c7d3ed;max-width:660px;line-height:1.85}.metrics{border-top:1px solid #223a68;margin-top:30px;padding-top:15px;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.metric small{display:block;color:#8ba3c6;font-size:13px}.metric strong{display:block;font-size:25px;margin-top:3px}.metric strong.green{color:var(--green);font-size:18px;padding-top:5px}.panel{background:#0b1934;border:1px solid #214376;border-radius:19px;padding:34px;box-shadow:0 20px 75px #020e2280}.panel-head{display:flex;justify-content:space-between;align-items:start;gap:15px}.panel h2{margin:0;font-size:25px;letter-spacing:-.4px}.sub{color:#aebfdd;font-size:13px;margin:4px 0 0}.yellow{border:0;background:var(--gold);color:#182136;font-weight:800;border-radius:13px;padding:13px 16px;white-space:nowrap}.verify{background:#f8fafc;color:#1e2a42;border-radius:12px;padding:17px 19px;margin:23px 0}.verify strong{font-size:14px;display:block}.verify p{color:#5a6a80;font-size:13px;margin:5px 0 0}.verify.error{border-left:4px solid #dc3545}.verify.success{border-left:4px solid #16a06f}.field{margin:20px 0}.field label{display:block;font-size:14px;font-weight:700;margin-bottom:9px}.field input,.field select{display:block;width:100%;height:59px;border-radius:12px;border:2px solid transparent;background:#fff;color:#1e2639;padding:0 20px;font-weight:600;outline:none}.field input:focus,.field select:focus{border-color:var(--gold)}.field input::placeholder{color:#98a7c0;font-weight:500}.field input.token{letter-spacing:3px;text-transform:uppercase}.start{width:100%;height:59px;border:0;border-radius:12px;background:var(--gold);font-weight:800;color:#162136;transition:.2s}.start:disabled{color:#9aacc7;background:#344968;cursor:not-allowed}.note{font-size:12px;color:#aabbd8;line-height:1.6}.section{margin:12px auto 65px;scroll-margin-top:25px}.section h2{font-size:27px}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.info-card{background:#101f40;border:1px solid #254375;border-radius:13px;padding:20px}.info-card b{font-size:17px}.info-card p{color:#bbcae2;font-size:14px;margin-bottom:0}.rules{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.rules>div{background:#102042;border-radius:12px;border:1px solid #294774;padding:16px 20px}.footer{border-top:1px solid #28436e;padding:22px 0;text-align:center;color:#9cadc8;font-size:13px}
+@media(max-width:1090px){.links{display:none}.main{grid-template-columns:1fr;gap:25px;padding-top:35px}.intro h1{font-size:43px}.intro p{font-size:17px;max-width:850px}.panel{max-width:780px;width:100%;margin:auto}.cards{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){.brand{font-size:12px}.brand small{font-size:9px}.crest{width:37px;height:38px}.small-actions a{padding:10px;font-size:11px}.small-actions a:first-child{display:none}.panel{padding:20px}.panel-head{display:block}.yellow{margin-top:12px}.intro h1{font-size:34px}.metrics{gap:8px}.metric strong{font-size:18px}.metric small{font-size:11px}.cards,.rules{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="container nav"><a class="brand" href="#beranda"><div class="crest"><span>🐘</span></div><div>CBT ASAS SMPN 1 KADIPATEN<small>NESAKA · PORTAL ASESMEN DIGITAL</small></div></a><nav class="links"><a href="#beranda">Beranda</a><a href="#jadwal">Jadwal Ujian</a><a href="#tatatertib">Tata Tertib</a></nav><div class="small-actions"><a href="#pengawas">Pengawas Ruangan</a><a href="/admin.html">Admin / Proktor</a></div></div></header>
+<main class="container">
+<div class="main" id="beranda">
+<section class="intro">
+<div class="eyebrow">Tahun Ajaran 2026/2027 · KKM 75</div>
+<h1>Asesmen Sumatif<br>Akhir Semester<br>SMPN 1 KADIPATEN</h1>
+<p>Portal ujian berbasis komputer yang dirancang ringan, nyaman digunakan, dan terintegrasi dengan sistem administrasi sekolah.</p>
+<div class="metrics"><div class="metric"><small>Jadwal Aktif</small><strong id="totalSubjects">— Mapel</strong></div><div class="metric"><small>Peserta Terdaftar</small><strong id="totalStudents">— Siswa</strong></div><div class="metric"><small>Status Portal</small><strong class="green">Cloud Online</strong></div></div>
+</section>
+<section class="panel" aria-labelledby="enterTitle">
+<div class="panel-head"><div><h2 id="enterTitle">Masuk Ruang Ujian</h2><p class="sub">Isi nomor peserta, pilih mata pelajaran, dan masukkan token dari pengawas.</p></div><button type="button" class="yellow" id="refresh">⟳ Segarkan Data</button></div>
+<div class="verify" id="verify" aria-live="polite"><strong>♙ &nbsp; Verifikasi Otomatis Peserta</strong><p>Masukkan nomor peserta untuk memverifikasi identitas dan jadwal ujian Anda.</p></div>
+<form id="examForm">
+<div class="field"><label for="examNumber">Nomor Peserta Ujian</label><input id="examNumber" autocomplete="off" placeholder="Contoh: 250701001" required maxlength="32"></div>
+<div class="field"><label for="subject">Mata Pelajaran</label><select id="subject" required><option value="">Memuat jadwal ujian...</option></select></div>
+<div class="field"><label for="token">Token Ujian</label><input class="token" id="token" autocomplete="off" autocapitalize="characters" placeholder="MASUKKAN 6 KARAKTER TOKEN DARI PENGAWAS" maxlength="6" required></div>
+<button type="submit" class="start" id="start" disabled>Mulai Kerjakan Ujian →</button>
+<p class="note">Keamanan ujian: nomor peserta dan token diverifikasi di server. Halaman pengerjaan belum dibuka sampai sistem ujian siap digunakan.</p>
+</form></section></div>
+<section class="section" id="jadwal"><h2>Jadwal Ujian</h2><p class="sub">Mata pelajaran yang dijadwalkan oleh administrator NESAKA CBT.</p><div class="cards" id="scheduleCards"><div class="info-card">Memuat jadwal dari server...</div></div></section>
+<section class="section" id="tatatertib"><h2>Tata Tertib Ujian</h2><div class="rules"><div>1. Pastikan nomor peserta sesuai dengan data sekolah.</div><div>2. Token ujian hanya diperoleh dari pengawas ruangan.</div><div>3. Kerjakan soal secara mandiri dan jujur.</div><div>4. Jangan menutup halaman ketika ujian sedang berlangsung.</div></div></section>
+<section class="section" id="pengawas"><h2>Informasi Pengawas Ruangan</h2><div class="info-card"><b>Petugas Pengawas</b><p>Pengawas membagikan token ketika sesi ujian dimulai. Modul login pengawas akan ditambahkan setelah pengaturan akses khusus selesai.</p></div></section>
+</main><footer class="footer">© NESAKA CBT · SMP NEGERI 1 KADIPATEN · Sistem Asesmen Berbasis Komputer</footer>
 <script>
 'use strict';
-const PROJECT_URL='https://nvnqwzrkgwaihheqfrpi.supabase.co';
-const PUBLISHABLE_KEY='sb_publishable_CS3sYJTX7ja9Kn3loTOhTQ_tIBtbD1s';
-const client=supabase.createClient(PROJECT_URL,PUBLISHABLE_KEY);
-const $=id=>document.getElementById(id);
-const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const menus=['Ringkasan','Manajemen Peserta','Pengawas Ruangan','Jadwal & Token','Bank Soal','Live Skor','Rekap Nilai','Profil Lembaga'];
-let page='Ringkasan',records={},user=null;
-const defs={
- 'Manajemen Peserta':{table:'cbt_students',fields:[['exam_number','Nomor Peserta'],['full_name','Nama Lengkap'],['class_name','Kelas'],['room','Ruangan'],['religion','Agama']],columns:['exam_number','full_name','class_name','room','religion']},
- 'Pengawas Ruangan':{table:'cbt_supervisors',fields:[['name','Nama Pengawas'],['access_code','Kode Akses'],['assigned_room','Ruangan']],columns:['name','assigned_room','is_active']},
- 'Jadwal & Token':{table:'cbt_subjects',fields:[['code','Kode Mapel'],['name','Nama Mapel'],['exam_date','Tanggal (YYYY-MM-DD)'],['exam_time','Jam (HH:MM)'],['token','Token']],columns:['code','name','exam_date','exam_time','is_active']},
- 'Bank Soal':{table:'cbt_questions',fields:[['subject_id','ID Mata Pelajaran'],['prompt','Teks Soal'],['options.A','Pilihan A'],['options.B','Pilihan B'],['options.C','Pilihan C'],['options.D','Pilihan D'],['options.E','Pilihan E'],['correct_answer','Kunci (A-E)']],columns:['subject_id','prompt','question_type','points']}
-};
-function report(m,err=false){$('message').textContent=m;$('message').className=err?'error':'muted'}
-async function checkAdmin(){const {data:{user:u},error}=await client.auth.getUser();if(error||!u)return false;const role=u.app_metadata?.cbt_role;if(role!=='admin')throw Error('Akun ini belum memiliki akses admin (cbt_role).');user=u;return true}
-async function enter(){try{if(!(await checkAdmin())){user=null;$('app').classList.add('hidden');$('auth').classList.remove('hidden');return} $('auth').classList.add('hidden');$('app').classList.remove('hidden');$('status').textContent='Admin · '+user.email;await load()}catch(e){user=null;$('app').classList.add('hidden');$('auth').classList.remove('hidden');$('loginError').textContent=e.message}}
-$('login').onsubmit=async e=>{e.preventDefault();$('loginError').textContent='Memeriksa akun...';const {error}=await client.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error){$('loginError').textContent=error.message;return}await enter()};
-$('logout').onclick=async()=>{await client.auth.signOut();user=null;await enter()};
-$('refresh').onclick=()=>load();
-async function load(){report('Mengambil data dari Supabase...');try{const result=await Promise.all(['cbt_profile','cbt_students','cbt_supervisors','cbt_subjects','cbt_questions','cbt_sessions','cbt_results'].map(async t=>{const {data,error}=await client.from(t).select('*').limit(2000);if(error)throw Error(t+': '+error.message);return [t,data]}));records=Object.fromEntries(result);report('Data telah disinkronkan dari Supabase.');render()}catch(e){report(e.message,true)}}
-function nav(){ $('nav').innerHTML=menus.map(m=>'<button class="'+(page===m?'active':'')+'" data-page="'+safe(m)+'">'+safe(m)+'</button>').join('');$('nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{page=b.dataset.page;render()})}
-function render(){nav();$('heading').textContent=page;const p=records.cbt_profile?.[0]||{};if(page==='Ringkasan'){const stats=[['Peserta',records.cbt_students?.length],['Pengawas',records.cbt_supervisors?.length],['Mata Pelajaran',records.cbt_subjects?.length],['Bank Soal',records.cbt_questions?.length],['Sesi Ujian',records.cbt_sessions?.length],['Hasil Ujian',records.cbt_results?.length]];$('content').innerHTML='<div class="stats">'+stats.map(x=>'<div class="stat">'+safe(x[0])+'<b>'+safe(x[1]||0)+'</b></div>').join('')+'</div><p class="notice">Portal ujian siswa belum aktif. Validasi token dan penilaian wajib dijalankan di server, bukan JavaScript publik.</p>';return}
-if(page==='Profil Lembaga'){$('content').innerHTML='<div class="stat"><h3>'+safe(p.school_name||'SMPN 1 KADIPATEN')+'</h3><p>Tahun Ajaran: '+safe(p.academic_year||'2026/2027')+'</p><p>KKM: '+safe(p.kkm??75)+'</p></div>';return}
-if(page==='Live Skor'||page==='Rekap Nilai'){let name=page==='Live Skor'?'cbt_sessions':'cbt_results',arr=records[name]||[];$('content').innerHTML='<p>'+arr.length+' catatan tersedia.</p>'+table(arr,['exam_number','student_name','subject_name',page==='Live Skor'?'status':'score']);return}
-const d=defs[page];if(!d)return;const arr=records[d.table]||[];
-$('content').innerHTML='<div class="layout"><strong>'+arr.length+' data</strong><button id="showForm">+ Tambah Data</button></div><form id="editor" class="hidden"><div class="grid">'+d.fields.map(([key,label])=>'<div><label>'+safe(label)+'</label><input required name="'+safe(key)+'" placeholder="'+safe(label)+'"></div>').join('')+'</div><br><button type="submit">Simpan ke Supabase</button> <button type="button" class="secondary" id="cancel">Batal</button><p class="error" id="editError"></p></form><div class="scroll">'+table(arr,d.columns)+'</div>';
-$('showForm').onclick=()=>$('editor').classList.remove('hidden');$('cancel').onclick=()=>$('editor').classList.add('hidden');
-$('editor').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.currentTarget),row={id:crypto.randomUUID()};for(const [key,value] of fd.entries()){if(key.includes('.')){const [parent,child]=key.split('.');row[parent]??={};row[parent][child]=String(value).trim()}else row[key]=String(value).trim()}
-if(d.table==='cbt_questions'){row.question_type='multiple_choice';row.correct_answer=row.correct_answer.toUpperCase();if(!'ABCDE'.includes(row.correct_answer)||row.correct_answer.length!==1){$('editError').textContent='Kunci soal harus A, B, C, D, atau E';return}}
-if(d.table==='cbt_subjects'){row.duration_minutes=60;row.require_token=true;row.target_classes=['ALL'];}
-if(d.table==='cbt_supervisors'){row.assigned_subject_id='ALL'}
-if(d.table==='cbt_students')row.is_active=true;
-const {error}=await client.from(d.table).insert(row);if(error){$('editError').textContent=error.message;return}await load()};
+const API='https://nvnqwzrkgwaihheqfrpi.supabase.co/functions/v1/cbt-public-schedule';
+const byId=id=>document.getElementById(id);
+const escapeText=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
+const state={subjects:[],loading:false};
+const verify=byId('verify');
+function message(title,detail,type=''){verify.className='verify '+type;verify.innerHTML='<strong>'+escapeText(title)+'</strong><p>'+escapeText(detail)+'</p>'}
+function text(id,value){byId(id).textContent=value}
+function render(){
+ const select=byId('subject');select.innerHTML='<option value="">'+(state.subjects.length?'-- Pilih Mata Pelajaran --':'Belum ada mata pelajaran aktif')+'</option>';
+ const cards=byId('scheduleCards');cards.innerHTML='';
+ if(!state.subjects.length){cards.innerHTML='<div class="info-card"><b>Jadwal belum tersedia</b><p>Administrator belum mengaktifkan jadwal ujian.</p></div>';return}
+ for(const s of state.subjects){const option=document.createElement('option');option.value=s.id;option.textContent='['+s.code+'] '+s.name+' ('+s.duration_minutes+' Menit)';select.append(option);
+ const el=document.createElement('div');el.className='info-card';el.innerHTML='<b>'+escapeText(s.name)+'</b><p>'+escapeText(s.exam_date||'Jadwal menyusul')+' · '+escapeText(s.exam_time||'Waktu menyusul')+' · '+escapeText(s.duration_minutes)+' menit</p>';cards.append(el)}
 }
-function table(arr,cols){if(!arr.length)return '<p class="muted">Belum ada data.</p>';return '<table><thead><tr>'+cols.map(c=>'<th>'+safe(c)+'</th>').join('')+'</tr></thead><tbody>'+arr.map(r=>'<tr>'+cols.map(c=>'<td>'+safe(typeof r[c]==='object'?JSON.stringify(r[c]):r[c])+'</td>').join('')+'</tr>').join('')+'</tbody></table>'}
-enter();
+async function refresh(){
+ if(state.loading)return;state.loading=true;message('Menghubungkan Server NESAKA','Mengambil jadwal ujian dari Supabase.');
+ try{const response=await fetch(API,{cache:'no-store',headers:{Accept:'application/json'}});if(!response.ok)throw Error('Server jadwal tidak dapat diakses');const data=await response.json();state.subjects=Array.isArray(data.subjects)?data.subjects:[];text('totalSubjects',state.subjects.length+' Mapel');text('totalStudents',Number(data.studentCount||0)+' Siswa');render();message('Verifikasi Otomatis Peserta','Masukkan nomor peserta untuk memverifikasi identitas dan jadwal ujian Anda.')}
+ catch(e){state.subjects=[];render();text('totalSubjects','— Mapel');text('totalStudents','— Siswa');message('Jadwal belum tersambung',e.message+'. Coba tombol Segarkan Data.','error')}
+ finally{state.loading=false}
+}
+byId('refresh').onclick=refresh;
+byId('token').addEventListener('input',event=>{event.target.value=event.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'')});
+byId('examForm').onsubmit=e=>{e.preventDefault();message('Ruang ujian belum diaktifkan','Validasi identitas, token, dan penyimpanan jawaban di server masih dalam pengembangan. Hubungi proktor.','error')};
+refresh();
 </script></body></html>
