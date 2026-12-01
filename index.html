@@ -23,7 +23,7 @@ html{scroll-behavior:smooth}.section{border-top:1px solid #263c67;padding-top:40
 <main class="container" id="landing">
 <div class="main" id="beranda">
 <section class="intro">
-<div class="eyebrow">Tahun Ajaran 2026/2027 · KKM 75</div>
+<div class="eyebrow" id="schoolProfile">Memuat profil sekolah...</div>
 <h1>Asesmen Sumatif<br>Akhir Semester<br>SMPN 1 KADIPATEN</h1>
 <p>Portal ujian berbasis komputer yang dirancang ringan, stabil untuk koneksi terbatas, dan menyimpan jawaban secara otomatis ke server sekolah.</p>
 <div class="metrics"><div class="metric"><small>Jadwal Aktif</small><strong id="totalSubjects">— Mapel</strong></div><div class="metric"><small>Peserta Terdaftar</small><strong id="totalStudents">— Siswa</strong></div><div class="metric"><small>Penyimpanan</small><strong class="green">Auto-Save Cloud</strong></div></div>
@@ -38,7 +38,7 @@ html{scroll-behavior:smooth}.section{border-top:1px solid #263c67;padding-top:40
 <label class="rule-accept"><input type="checkbox" id="agreeRules" required><span>Saya telah membaca <a href="#tatatertib" style="text-decoration:underline">tata tertib ujian</a> dan siap mengerjakan dalam mode layar penuh.</span></label><button type="submit" class="start" id="start" disabled>Mulai Kerjakan Ujian →</button>
 <p class="note">Masukkan nomor peserta dan token 6 karakter dari pengawas. Identitas dan jadwal diverifikasi secara otomatis di server.</p>
 </form></section></div>
-<section class="section" id="jadwal"><h2>Jadwal Pelaksanaan Ujian</h2><p class="sub" style="font-size:15px;margin-bottom:25px">Daftar mata pelajaran aktif pada asesmen semester ini.</p><div class="cards" id="scheduleCards"><div class="info-card">Memuat jadwal dari server...</div></div></section>
+<section class="section" id="jadwal"><h2>Jadwal Pelaksanaan Ujian</h2><p class="sub" style="font-size:15px;margin-bottom:12px">Daftar mata pelajaran aktif pada asesmen semester ini.</p><p class="sub" id="syncStatus" aria-live="polite" style="margin-bottom:25px">Menghubungkan ke Supabase...</p><div class="cards" id="scheduleCards"><div class="info-card">Memuat jadwal dari server...</div></div></section>
 <section class="section" id="tatatertib"><div class="rule-panel"><h2>Tata Tertib &amp; Ketentuan Ujian CBT</h2><p class="sub" style="font-size:15px">Harap dibaca dan dipatuhi oleh seluruh peserta sebelum menekan tombol Mulai Kerjakan Ujian.</p><div class="rule-columns"><section><h3>1. Kesiapan &amp; Pelaksanaan</h3><ul><li>Pastikan nomor peserta, kelas, ruangan, dan jadwal ujian sesuai.</li><li>Token ujian bersifat rahasia dan diberikan pengawas sebelum ujian.</li><li>Jawaban disimpan otomatis ke server. Perhatikan indikator penyimpanan.</li><li>Jika waktu habis, jawaban yang telah tersimpan dikumpulkan otomatis.</li></ul></section><section><h3>2. Sistem Anti-Curang (Maksimal 3 Pelanggaran)</h3><ul><li>Ujian wajib dalam mode layar penuh (fullscreen) pada browser yang mendukung.</li><li>Dilarang berpindah tab, membuka browser/aplikasi lain, atau meminimalkan jendela selama ujian.</li><li>Dilarang menyalin atau menempel teks soal dan membuka tab baru. Perpindahan fokus yang terdeteksi dicatat.</li><li>Setelah tiga pelanggaran, sesi mapel terkunci. Laporkan kepada pengawas untuk melanjutkan. Waktu tetap berjalan.</li></ul></section></div><p class="note">Sistem web mendeteksi perubahan fokus dan fullscreen, tetapi tidak dapat memblokir semua aplikasi atau tangkapan layar pada perangkat.</p></div></section>
 </main><main id="examRoom" class="container exam-shell" hidden><div class="exam-top"><div><h2 id="examTitle">Ruang Ujian</h2><p class="sub" id="examIdentity"></p></div><div><div id="timeLeft" class="timer">--:--</div><div id="saveStatus" class="save-status" aria-live="polite">Terhubung ke server</div></div></div><div class="guard-banner"><span>🛡 Mode Ujian Terkendali</span><span class="guard-count" id="violationCounter">Pelanggaran 0/3</span></div><div class="exam-grid" id="examGrid" inert><section class="question-card" aria-labelledby="questionNumber"><h3 id="questionNumber"></h3><div id="questionContent"></div><div class="exam-actions"><button class="soft" id="prevQuestion">← Sebelumnya</button><button class="doubt" id="markDoubt">Ragu-ragu</button><button id="nextQuestion">Selanjutnya →</button></div></section><aside class="qnav"><h3>Navigasi Soal</h3><p class="sub" id="answerCount"></p><div id="questionNav" class="qnav-grid"></div><p class="sub">Hijau: dijawab · Kuning: ragu-ragu</p><button class="end" id="finishExam">Kumpulkan Ujian</button><p class="sub">Jawaban disimpan bertahap ke server. Nilai disampaikan oleh pihak sekolah.</p></aside></div></main><main id="receiptPage" class="container" hidden><section class="receipt"><h2>✓ Ujian Terkumpul</h2><p id="receiptMessage">Jawaban telah tersimpan di server NESAKA CBT.</p><p id="receiptCode" style="font:12px monospace;overflow-wrap:anywhere"></p><button id="receiptBack">Kembali ke Beranda</button></section></main><div class="guard-overlay" id="guardOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="guardTitle"><div class="guard-box"><div style="font-size:35px">🛡</div><h2 id="guardTitle">Mode Ujian</h2><p id="guardText"></p><p class="guard-count" id="guardCount">Pelanggaran 0/3</p><button id="guardContinue" type="button">Kembali ke Layar Penuh</button><p id="guardError" class="guard-error" aria-live="polite"></p></div></div><footer class="footer">© NESAKA CBT · SMP NEGERI 1 KADIPATEN · Sistem Asesmen Berbasis Komputer</footer>
 
@@ -48,7 +48,7 @@ const BASE='https://nvnqwzrkgwaihheqfrpi.supabase.co/functions/v1/';
 const $=id=>document.getElementById(id);
 const E=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const STORE='nesakaStudentAuthV2',ACTIVE='nesakaActiveSubjectV2';
-let authToken=sessionStorage.getItem(STORE)||'',student=null,mySubjects=[],publicSubjects=[],loading=false;
+let authToken=sessionStorage.getItem(STORE)||'',student=null,mySubjects=[],publicSubjects=[],loading=false,starting=false,scheduleHealthy=false,lastSync=0;
 let exam=null,index=0,pending=new Map(),saving=null,debounce=null,clockHandle=null,pollHandle=null,deadlineMono=0,submitting=false,finished=false;
 const showMessage=(title,desc,kind='')=>{$('verify').className='verify '+kind;$('verify').innerHTML='<strong>'+E(title)+'</strong><p>'+E(desc)+'</p>'};
 function setStatus(message,bad=false){$('saveStatus').textContent=message;$('saveStatus').className='save-status'+(bad?' bad':'')}
@@ -61,7 +61,7 @@ async function api(action,payload={}){
 
 function selectedSubject(){return publicSubjects.find(s=>s.id===$('subject').value)}
 function updateStart(){
- const s=selectedSubject(),num=$('examNumber').value.trim();$('start').disabled=!(num&&s&&$('agreeRules').checked&&/^[A-Z0-9]{6}$/.test($('token').value));
+ const s=selectedSubject(),num=$('examNumber').value.trim();$('start').disabled=!(scheduleHealthy&&!starting&&num&&s&&$('agreeRules').checked&&/^[A-Z0-9]{6}$/.test($('token').value));
  $('token').disabled=!s;$('start').textContent='Mulai Kerjakan Ujian →';
 }
 function renderSubjects(){
@@ -83,24 +83,39 @@ function loginState(d){
  if(student){$('examNumber').value=student.exam_number;showMessage('Peserta terverifikasi',student.full_name+' · '+student.class_name+' · Ruang '+student.room,'success')}
 }
 function clearLogin(){student=null;authToken='';sessionStorage.removeItem(STORE);sessionStorage.removeItem(ACTIVE);$('token').value='';updateStart()}
-async function refresh(){
- if(loading||exam)return;loading=true;
- try{const res=await fetch(BASE+'cbt-public-schedule',{cache:'no-store'});if(!res.ok)throw Error('Jadwal tidak dapat dimuat');const d=await res.json();publicSubjects=d.subjects||[];$('totalStudents').textContent=Number(d.studentCount||0)+' Siswa';renderPublic()}
- catch(e){publicSubjects=[];$('totalSubjects').textContent='— Mapel';$('totalStudents').textContent='— Siswa';$('scheduleCards').innerHTML='<div class="info-card">Jadwal belum tersambung. Tekan Segarkan Data.</div>'}
- renderSubjects();
- const active=sessionStorage.getItem(ACTIVE);
- if(authToken&&active){try{const g=await api('guard-state',{subject_id:active});if(g.status==='submitted')receipt(g);else if(g.status==='locked')showGuardShell(active,g);else{const d=await api('resume',{subject_id:active});loginState(d);if(d.status==='submitted')receipt(d);else openExam(d)}}catch(e){if(e.code==='UNAUTHORIZED')clearLogin();showMessage('Periksa sesi peserta',e.message,'error')}}
- loading=false;
+async function refresh({resume=false,force=false}={}){
+ if(loading||exam||starting||(!force&&document.hidden)||$('landing').hidden)return;loading=true;
+ const button=$('refresh');button.disabled=true;
+ const ctrl=new AbortController();const timeout=setTimeout(()=>ctrl.abort(),12000);
+ try{
+  const res=await fetch(BASE+'cbt-public-schedule?t='+Date.now(),{cache:'no-store',signal:ctrl.signal});if(!res.ok)throw Error('HTTP '+res.status);
+  const d=await res.json();if(!Array.isArray(d.subjects)||!Number.isFinite(Number(d.studentCount)))throw Error('Respons jadwal tidak valid');
+  const selected=$('subject').value;const oldSubject=publicSubjects.find(s=>s.id===selected);const newSubject=d.subjects.find(s=>s.id===selected);
+  if(selected&&(!newSubject||JSON.stringify(oldSubject)!==JSON.stringify(newSubject)))$('token').value='';
+  const changed=JSON.stringify(publicSubjects)!==JSON.stringify(d.subjects)||!scheduleHealthy;
+  publicSubjects=d.subjects;scheduleHealthy=true;lastSync=Date.now();
+  $('totalStudents').textContent=Number(d.studentCount).toLocaleString('id-ID')+' Siswa';
+  if(d.profile){$('schoolProfile').textContent='Tahun Ajaran '+(d.profile.academic_year||'—')+' · KKM '+(d.profile.kkm??'—')}
+  $('syncStatus').textContent='● Terhubung Supabase · Sinkron terakhir '+new Date(d.syncedAt||Date.now()).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB · '+Number(d.activeStudentCount??d.studentCount).toLocaleString('id-ID')+' peserta aktif';
+  $('syncStatus').style.color='#47dba5';if(changed){renderPublic();renderSubjects()}else updateStart();
+ }catch(e){
+  scheduleHealthy=false;$('syncStatus').textContent='Koneksi Supabase belum berhasil. '+(lastSync?'Jadwal terakhir masih ditampilkan; ':'')+'Segarkan Data untuk mencoba kembali.';$('syncStatus').style.color='#ffb3c1';
+  if(!lastSync){$('totalSubjects').textContent='— Mapel';$('totalStudents').textContent='— Siswa';$('scheduleCards').innerHTML='<div class="info-card">Jadwal belum tersambung. Tekan Segarkan Data.</div>'}
+  updateStart();
+ }finally{clearTimeout(timeout);loading=false;button.disabled=false}
+ if(resume&&!exam&&!starting){const active=sessionStorage.getItem(ACTIVE);
+  if(authToken&&active){try{const g=await api('guard-state',{subject_id:active});if(g.status==='submitted')receipt(g);else if(g.status==='locked')showGuardShell(active,g);else{const d=await api('resume',{subject_id:active});loginState(d);if(d.status==='submitted')receipt(d);else openExam(d)}}catch(e){if(e.code==='UNAUTHORIZED')clearLogin();showMessage('Periksa sesi peserta',e.message,'error')}}
+ }
 }
 $('examNumber').oninput=()=>{showMessage('Verifikasi Otomatis Peserta','Identitas, kelas, ruangan, dan hak ujian diverifikasi ketika token mapel benar.');updateStart()};
 $('subject').onchange=()=>{$('token').value='';updateStart()};
 $('token').oninput=e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'');updateStart()};
-$('refresh').onclick=refresh;$('agreeRules').onchange=updateStart;
+$('refresh').onclick=()=>refresh({force:true});$('agreeRules').onchange=updateStart;
 $('examForm').onsubmit=async e=>{
- e.preventDefault();const s=selectedSubject(),num=$('examNumber').value.trim(),token=$('token').value;if(!num||!s||!$('agreeRules').checked||!/^[A-Z0-9]{6}$/.test(token))return;
+ e.preventDefault();const s=selectedSubject(),num=$('examNumber').value.trim(),token=$('token').value;if(starting||!scheduleHealthy||!num||!s||!$('agreeRules').checked||!/^[A-Z0-9]{6}$/.test(token))return;starting=true;
  $('start').disabled=true;showMessage('Memverifikasi peserta','Memeriksa nomor, jadwal, kelas, dan token mapel...');
  try{await fullScreen();const d=await api('start-token',{exam_number:num,subject_id:s.id,exam_token:token});loginState(d);$('token').value='';if(d.status==='submitted')receipt(d);else openExam(d)}
- catch(err){if(!exam&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});showMessage('Belum dapat memulai ujian',err.message,'error');updateStart()}
+ catch(err){if(!exam&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});showMessage('Belum dapat memulai ujian',err.message,'error')}finally{starting=false;updateStart()}
 };
 function safeImg(src){
  if(typeof src!=='string'||!src)return '';
@@ -199,5 +214,10 @@ window.addEventListener('online',()=>{if(exam)heartbeat();else refresh()});
 window.addEventListener('beforeunload',e=>{if(exam&&!finished){e.preventDefault();e.returnValue=''}});
 window.addEventListener('pagehide',()=>{if(exam&&!finished&&guardArmed&&!guardPaused){recordGuard('navigation_attempt')}if(guardPending&&authToken){fetch(BASE+'cbt-exam-api',{method:'POST',keepalive:true,headers:{'content-type':'application/json'},body:JSON.stringify({action:'violation',login_token:authToken,...guardPending})}).catch(()=>{})}});
 
-renderSubjects();refresh();
+renderSubjects();refresh({resume:true,force:true});
+function scheduleRefresh(){setTimeout(async()=>{try{await refresh()}finally{scheduleRefresh()}},20000+Math.floor(Math.random()*10000))}
+scheduleRefresh();
+window.addEventListener('storage',e=>{if(e.key==='nesaka-cbt-sync')refresh({force:true})});
+window.addEventListener('focus',()=>{if(!exam&&Date.now()-lastSync>3000)refresh()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!exam)refresh()});
 </script></body></html>
