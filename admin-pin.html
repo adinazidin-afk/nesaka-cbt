@@ -14,17 +14,19 @@
 const URL='https://nvnqwzrkgwaihheqfrpi.supabase.co';
 const KEY='sb_publishable_CS3sYJTX7ja9Kn3loTOhTQ_tIBtbD1s';
 const API=URL+'/functions/v1/cbt-proctor-auth';
-const sb=supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+const sb=supabase.createClient(URL,KEY,{auth:{persistSession:false,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'nesaka-admin-pin-memory-v3'}});
 const $=id=>document.getElementById(id);
 const escapeHTML=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
-let adminUser=null;
+let adminUser=null;let freshLogin=false;
+function lockPinPage(){freshLogin=false;adminUser=null;$('panel').classList.add('hidden');$('loginBox').classList.remove('hidden');$('password').value='';$('table').innerHTML='';$('pin1').value='';$('pin2').value=''}
+window.addEventListener('pagehide',()=>{if(freshLogin)lockPinPage()});window.addEventListener('pageshow',e=>{if(e.persisted){lockPinPage();location.reload()}});
 async function call(action,data={}){
  const {data:sessionData,error:sessionError}=await sb.auth.getSession();
  if(sessionError||!sessionData.session?.access_token)throw Error('Silakan login ulang');
  const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+sessionData.session.access_token},body:JSON.stringify({action,...data})});
  const result=await response.json();if(!response.ok)throw Error(result.error||'Server gagal memproses permintaan');return result;
 }
-async function open(){
+async function open(){if(!freshLogin){lockPinPage();return}
  $('loginMessage').textContent='';
  const {data:{user},error}=await sb.auth.getUser();
  if(error||!user||user.app_metadata?.cbt_role!=='admin'){$('panel').classList.add('hidden');$('loginBox').classList.remove('hidden');return;}
@@ -42,7 +44,7 @@ async function load(){
  }catch(e){$('message').textContent=e.message;$('message').className='error'}
 }
 $('adminLogin').onsubmit=async e=>{e.preventDefault();$('loginButton').disabled=true;$('loginMessage').textContent='Memeriksa akun...';
- try{const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;await open()}catch(error){$('loginMessage').textContent=error.message}finally{$('loginButton').disabled=false}};
+ try{const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;freshLogin=true;await open()}catch(error){$('loginMessage').textContent=error.message}finally{$('password').value='';$('loginButton').disabled=false}};
 $('pinForm').onsubmit=async e=>{
  e.preventDefault();$('message').className='error';const pin=$('pin1').value,confirmation=$('pin2').value;
  if(pin!==confirmation){$('message').textContent='Ulangi PIN tidak cocok.';return}
@@ -53,6 +55,6 @@ $('pinForm').onsubmit=async e=>{
  finally{$('save').disabled=false}
 };
 $('reload').onclick=load;
-$('logout').onclick=async()=>{await sb.auth.signOut();await open()};
-open();
+$('logout').onclick=async()=>{lockPinPage();await sb.auth.signOut({scope:'local'})};
+sb.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT')lockPinPage()});lockPinPage();
 </script></body></html>
