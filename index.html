@@ -90,7 +90,7 @@ async function refresh({resume=false,force=false}={}){
  const button=$('refresh');button.disabled=true;
  const ctrl=new AbortController();const timeout=setTimeout(()=>ctrl.abort(),12000);
  try{
-  const res=await fetch(BASE+'cbt-public-schedule?t='+Date.now(),{cache:'no-store',signal:ctrl.signal});if(!res.ok)throw Error('HTTP '+res.status);
+  const res=await fetch('/api/jadwal?t='+Date.now(),{cache:'no-store',signal:ctrl.signal});if(!res.ok)throw Error('HTTP '+res.status);
   const d=await res.json();if(!Array.isArray(d.subjects)||!Number.isFinite(Number(d.studentCount)))throw Error('Respons jadwal tidak valid');
   const selected=$('subject').value;const oldSubject=publicSubjects.find(s=>s.id===selected);const newSubject=d.subjects.find(s=>s.id===selected);
   if(selected&&(!newSubject||JSON.stringify(oldSubject)!==JSON.stringify(newSubject)))$('token').value='';
