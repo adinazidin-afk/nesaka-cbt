@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/jadwal",
+      "destination": "https://nvnqwzrkgwaihheqfrpi.supabase.co/functions/v1/cbt-public-schedule"
+    }
+  ]
+}
