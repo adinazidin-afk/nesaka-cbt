@@ -1,0 +1,58 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pengaturan PIN Proktor | NESAKA CBT</title><style>
+*{box-sizing:border-box}body{background:#eef3fb;font-family:Inter,Segoe UI,Arial,sans-serif;color:#152744;margin:0}header{background:#0b1b36;color:white;padding:20px 6%;display:flex;justify-content:space-between;align-items:center}a{color:#c6dbff}main{max-width:880px;margin:35px auto;padding:0 20px}.box{background:white;border:1px solid #d9e3f2;border-radius:15px;padding:28px;box-shadow:0 10px 35px #172b4310}h1{margin:0 0 10px}p{color:#586e89;line-height:1.65}label{display:block;font-weight:700;margin:18px 0 8px;font-size:14px}input,select{width:100%;padding:13px;border-radius:9px;border:1px solid #ccd8e8;font:inherit}button{background:#1d59a1;color:white;padding:13px 20px;border-radius:10px;border:0;font-weight:700;cursor:pointer;margin-top:18px}button:disabled{opacity:.6;cursor:wait}.hidden{display:none}.error{color:#a52443}.success{color:#117d49}.muted{color:#677994}.pill{display:inline-block;background:#e6f8ed;padding:4px 10px;border-radius:12px;color:#13783f;font-size:12px}table{width:100%;border-collapse:collapse}td,th{padding:11px 8px;border-bottom:1px solid #e7edf4;text-align:left}.scroll{overflow:auto}.grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}@media(max-width:640px){.grid{grid-template-columns:1fr}.box{padding:18px}}
+</style></head><body><header><strong>🐘 NESAKA CBT · Pengaturan PIN Proktor</strong><a href="/admin.html">Kembali ke Admin</a></header><main>
+<section class="box" id="loginBox"><h1>Otorisasi Administrator</h1><p>Masuk menggunakan akun Admin Supabase untuk mengatur PIN masing-masing pengawas.</p><form id="adminLogin"><label for="email">Email Admin</label><input id="email" type="email" autocomplete="username" required><label for="password">Password Admin</label><input id="password" type="password" autocomplete="current-password" required><button type="submit" id="loginButton">Masuk</button></form><p id="loginMessage" class="error"></p></section>
+<section class="box hidden" id="panel"><div class="grid"><div><h1>PIN Proktor</h1><p class="muted" id="adminName"></p></div><div style="text-align:right"><button id="reload" type="button">⟳ Sinkronkan</button> <button type="button" id="logout">Keluar</button></div></div>
+<p>PIN dibuat atau diganti oleh Admin. Setiap pengawas membutuhkan <b>Kode Akses</b> (dibuat di menu Pengawas Ruangan) dan <b>PIN 6–8 angka</b>.</p>
+<p class="muted">PIN tidak ditampilkan kembali setelah disimpan. Jika lupa, Admin dapat mengganti PIN dengan PIN baru.</p>
+<form id="pinForm"><label for="supervisor">Pilih Pengawas</label><select id="supervisor" required><option value="">Memuat pengawas...</option></select><div class="grid"><div><label for="pin1">PIN Baru (6–8 angka)</label><input id="pin1" required type="password" pattern="[0-9]{6,8}" minlength="6" maxlength="8" inputmode="numeric" autocomplete="new-password"></div><div><label for="pin2">Ulangi PIN Baru</label><input id="pin2" required type="password" pattern="[0-9]{6,8}" minlength="6" maxlength="8" inputmode="numeric" autocomplete="new-password"></div></div><button id="save" type="submit">Simpan / Ganti PIN Proktor</button></form><p id="message" role="status"></p>
+<h2>Daftar Pengawas</h2><div class="scroll"><table><thead><tr><th>Nama</th><th>Kode Akses</th><th>Ruangan</th><th>PIN</th></tr></thead><tbody id="table"></tbody></table></div><p class="muted">Belum ada pengawas? Buka <a style="color:#235fbb" href="/admin.html">Dashboard Admin</a>, pilih menu Pengawas Ruangan, lalu tambahkan pengawas lebih dulu.</p></section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js"></script>
+<script>
+'use strict';
+const URL='https://nvnqwzrkgwaihheqfrpi.supabase.co';
+const KEY='sb_publishable_CS3sYJTX7ja9Kn3loTOhTQ_tIBtbD1s';
+const API=URL+'/functions/v1/cbt-proctor-auth';
+const sb=supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+const $=id=>document.getElementById(id);
+const escapeHTML=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
+let adminUser=null;
+async function call(action,data={}){
+ const {data:sessionData,error:sessionError}=await sb.auth.getSession();
+ if(sessionError||!sessionData.session?.access_token)throw Error('Silakan login ulang');
+ const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+sessionData.session.access_token},body:JSON.stringify({action,...data})});
+ const result=await response.json();if(!response.ok)throw Error(result.error||'Server gagal memproses permintaan');return result;
+}
+async function open(){
+ $('loginMessage').textContent='';
+ const {data:{user},error}=await sb.auth.getUser();
+ if(error||!user||user.app_metadata?.cbt_role!=='admin'){$('panel').classList.add('hidden');$('loginBox').classList.remove('hidden');return;}
+ adminUser=user;$('adminName').textContent=user.email;$('panel').classList.remove('hidden');$('loginBox').classList.add('hidden');await load();
+}
+async function load(){
+ $('message').textContent='Memuat data pengawas...';$('message').className='muted';
+ try{
+ const data=await call('admin-list');
+ const selected=$('supervisor').value;
+ $('supervisor').innerHTML='<option value="">-- Pilih Pengawas --</option>'+data.supervisors.map(x=>'<option value="'+escapeHTML(x.id)+'">'+escapeHTML(x.name)+' ('+escapeHTML(x.assigned_room)+')</option>').join('');
+ if(data.supervisors.some(x=>x.id===selected))$('supervisor').value=selected;
+ $('table').innerHTML=data.supervisors.map(x=>'<tr><td>'+escapeHTML(x.name)+'</td><td>'+escapeHTML(x.access_code)+'</td><td>'+escapeHTML(x.assigned_room)+'</td><td>'+(data.configured.includes(x.id)?'<span class="pill">Sudah dibuat</span>':'Belum diatur')+'</td></tr>').join('')||'<tr><td colspan="4">Belum ada pengawas. Tambahkan pengawas terlebih dahulu.</td></tr>';
+ $('message').textContent='Data berhasil disinkronkan.';
+ }catch(e){$('message').textContent=e.message;$('message').className='error'}
+}
+$('adminLogin').onsubmit=async e=>{e.preventDefault();$('loginButton').disabled=true;$('loginMessage').textContent='Memeriksa akun...';
+ try{const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;await open()}catch(error){$('loginMessage').textContent=error.message}finally{$('loginButton').disabled=false}};
+$('pinForm').onsubmit=async e=>{
+ e.preventDefault();$('message').className='error';const pin=$('pin1').value,confirmation=$('pin2').value;
+ if(pin!==confirmation){$('message').textContent='Ulangi PIN tidak cocok.';return}
+ if(!/^\d{6,8}$/.test(pin)){$('message').textContent='PIN harus 6–8 angka.';return}
+ $('save').disabled=true;
+ try{const data=await call('admin-set-pin',{supervisor_id:$('supervisor').value,pin});$('pin1').value='';$('pin2').value='';await load();$('message').className='success';$('message').textContent=data.message}
+ catch(error){$('message').className='error';$('message').textContent=error.message}
+ finally{$('save').disabled=false}
+};
+$('reload').onclick=load;
+$('logout').onclick=async()=>{await sb.auth.signOut();await open()};
+open();
+</script></body></html>
