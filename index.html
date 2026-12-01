@@ -28,13 +28,13 @@
 </section>
 <section class="panel" aria-labelledby="enterTitle">
 <div class="panel-head"><div><h2 id="enterTitle">Masuk Ruang Ujian</h2><p class="sub">Isi nomor peserta, pilih mata pelajaran, dan masukkan token dari pengawas.</p></div><button type="button" class="yellow" id="refresh">⟳ Segarkan Data</button></div>
-<div class="verify" id="verify" aria-live="polite"><strong>♙ &nbsp; Verifikasi Otomatis Peserta</strong><p>Masukkan nomor peserta untuk memverifikasi identitas dan jadwal ujian Anda.</p></div>
+<div class="verify" id="verify" aria-live="polite"><strong>♙ &nbsp; Verifikasi Otomatis Peserta</strong><p>Masukkan nomor peserta, pilih mata pelajaran, dan masukkan token dari pengawas. Identitas diverifikasi ketika token benar.</p></div>
 <form id="examForm">
 <div class="field"><label for="examNumber">Nomor Peserta Ujian</label><input id="examNumber" autocomplete="off" placeholder="Contoh: 250701001" required maxlength="32"></div>
-<div class="field" id="studentPinRow"><label for="studentPin">PIN Pribadi Peserta</label><input id="studentPin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="8 digit PIN dari Admin"><p class="note">PIN pribadi berbeda dengan token mata pelajaran.</p></div><div class="verify-row"><button id="verifyStudent" type="button">Verifikasi Peserta</button><button id="switchStudent" type="button" class="ghost" hidden>Ganti Peserta / Keluar</button></div><div class="field"><label for="subject">Mata Pelajaran</label><select id="subject" required><option value="">Memuat jadwal ujian...</option></select></div>
-<div class="field"><label for="token">Token Ujian</label><input class="token" id="token" autocomplete="off" autocapitalize="characters" placeholder="MASUKKAN 6 KARAKTER TOKEN DARI PENGAWAS" maxlength="6"></div>
+<div class="field"><label for="subject">Mata Pelajaran</label><select id="subject" required><option value="">Memuat jadwal ujian...</option></select></div>
+<div class="field"><label for="token">Token Ujian</label><input class="token" id="token" required autocomplete="off" autocapitalize="characters" placeholder="MASUKKAN 6 KARAKTER TOKEN DARI PENGAWAS" maxlength="6"></div>
 <button type="submit" class="start" id="start" disabled>Mulai Kerjakan Ujian →</button>
-<p class="note">Nomor peserta, PIN pribadi, dan token ujian diverifikasi di server. Hanya mapel sesuai jadwal dan hak akses peserta yang dapat dikerjakan.</p>
+<p class="note">Masukkan nomor peserta dan token 6 karakter dari pengawas. Identitas dan jadwal diverifikasi secara otomatis di server.</p>
 </form></section></div>
 <section class="section" id="jadwal"><h2>Jadwal Ujian</h2><p class="sub">Mata pelajaran yang dijadwalkan oleh administrator NESAKA CBT.</p><div class="cards" id="scheduleCards"><div class="info-card">Memuat jadwal dari server...</div></div></section>
 <section class="section" id="tatatertib"><h2>Tata Tertib Ujian</h2><div class="rules"><div>1. Pastikan nomor peserta sesuai dengan data sekolah.</div><div>2. Token ujian hanya diperoleh dari pengawas ruangan.</div><div>3. Kerjakan soal secara mandiri dan jujur.</div><div>4. Jangan menutup halaman ketika ujian sedang berlangsung.</div></div></section>
@@ -46,7 +46,7 @@
 const BASE='https://nvnqwzrkgwaihheqfrpi.supabase.co/functions/v1/';
 const $=id=>document.getElementById(id);
 const E=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const STORE='nesakaStudentAuthV1',ACTIVE='nesakaActiveSubjectV1';
+const STORE='nesakaStudentAuthV2',ACTIVE='nesakaActiveSubjectV2';
 let authToken=sessionStorage.getItem(STORE)||'',student=null,mySubjects=[],publicSubjects=[],loading=false;
 let exam=null,index=0,pending=new Map(),saving=null,debounce=null,clockHandle=null,pollHandle=null,deadlineMono=0,submitting=false,finished=false;
 const showMessage=(title,desc,kind='')=>{$('verify').className='verify '+kind;$('verify').innerHTML='<strong>'+E(title)+'</strong><p>'+E(desc)+'</p>'};
@@ -57,17 +57,17 @@ async function api(action,payload={}){
  const data=await response.json();if(!response.ok||data.error){const e=new Error(data.error||'Permintaan ditolak');e.code=data.code;throw e}return data}
  finally{clearTimeout(timeout)}
 }
-function selectedSubject(){return mySubjects.find(s=>s.id===$('subject').value)}
+
+function selectedSubject(){return publicSubjects.find(s=>s.id===$('subject').value)}
 function updateStart(){
- const s=selectedSubject();$('start').disabled=!(student&&s&&!s.submitted&&(s.has_session||!s.require_token||$('token').value.length===6));
- $('token').required=!!(student&&s&&!s.has_session&&s.require_token);$('token').disabled=!student||!s||s.has_session||!s.require_token;
- $('start').textContent=s?.submitted?'Ujian telah selesai':s?.has_session?'Lanjutkan Ujian →':'Mulai Kerjakan Ujian →';
+ const s=selectedSubject(),num=$('examNumber').value.trim();$('start').disabled=!(num&&s&&/^[A-Z0-9]{6}$/.test($('token').value));
+ $('token').disabled=!s;$('start').textContent='Mulai Kerjakan Ujian →';
 }
 function renderSubjects(){
  const sel=$('subject'),prev=sel.value;sel.innerHTML='';
- const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent=!student?'Verifikasi peserta terlebih dahulu':mySubjects.length?'-- Pilih Mata Pelajaran --':'Tidak ada mapel yang tersedia';sel.append(placeholder);
- for(const s of mySubjects){const o=document.createElement('option');o.value=s.id;o.textContent='['+s.code+'] '+s.name+' ('+s.duration_minutes+' menit)'+(s.submitted?' · Selesai':s.has_session?' · Lanjutkan':'');sel.append(o)}
- sel.value=mySubjects.some(s=>s.id===prev)?prev:'';sel.disabled=!student;updateStart()
+ const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent=publicSubjects.length?'-- Pilih Mata Pelajaran --':'Belum ada jadwal aktif';sel.append(placeholder);
+ for(const s of publicSubjects){const o=document.createElement('option');o.value=s.id;o.textContent='['+s.code+'] '+s.name+' ('+s.duration_minutes+' Menit)';sel.append(o)}
+ sel.value=publicSubjects.some(s=>s.id===prev)?prev:'';sel.disabled=!publicSubjects.length;updateStart()
 }
 function renderPublic(){
  $('totalSubjects').textContent=publicSubjects.length+' Mapel';const cards=$('scheduleCards');cards.innerHTML='';
@@ -75,37 +75,28 @@ function renderPublic(){
  for(const s of publicSubjects){const d=document.createElement('div');d.className='info-card';d.innerHTML='<b>'+E(s.name)+'</b><p>'+E(s.exam_date||'Jadwal menyusul')+' · '+E(s.exam_time||'Waktu menyusul')+' · '+E(s.duration_minutes)+' menit (WIB)</p>';cards.append(d)}
 }
 function loginState(d){
- student=d.student;mySubjects=Array.isArray(d.subjects)?d.subjects:[];authToken=d.login_token||authToken;sessionStorage.setItem(STORE,authToken);
- $('examNumber').value=student.exam_number;$('examNumber').readOnly=true;$('studentPin').value='';$('studentPinRow').hidden=true;$('verifyStudent').hidden=true;$('switchStudent').hidden=false;
- showMessage('Peserta terverifikasi',student.full_name+' · '+student.class_name+' · Ruang '+student.room,'success');renderSubjects()
+ student=d.student||student;authToken=d.login_token||authToken;
+ if(authToken)sessionStorage.setItem(STORE,authToken);
+ if(student){$('examNumber').value=student.exam_number;showMessage('Peserta terverifikasi',student.full_name+' · '+student.class_name+' · Ruang '+student.room,'success')}
 }
-function clearLogin(){
- student=null;mySubjects=[];authToken='';sessionStorage.removeItem(STORE);sessionStorage.removeItem(ACTIVE);
- $('examNumber').readOnly=false;$('examNumber').value='';$('studentPinRow').hidden=false;$('studentPin').value='';$('verifyStudent').hidden=false;$('switchStudent').hidden=true;$('token').value='';showMessage('Verifikasi Peserta','Masukkan nomor ujian dan PIN pribadi dari Admin.');renderSubjects()
-}
+function clearLogin(){student=null;authToken='';sessionStorage.removeItem(STORE);sessionStorage.removeItem(ACTIVE);$('token').value='';updateStart()}
 async function refresh(){
  if(loading||exam)return;loading=true;
  try{const res=await fetch(BASE+'cbt-public-schedule',{cache:'no-store'});if(!res.ok)throw Error('Jadwal tidak dapat dimuat');const d=await res.json();publicSubjects=d.subjects||[];$('totalStudents').textContent=Number(d.studentCount||0)+' Siswa';renderPublic()}
- catch(e){$('totalSubjects').textContent='— Mapel';$('totalStudents').textContent='— Siswa';$('scheduleCards').innerHTML='<div class="info-card">Jadwal belum tersambung. Tekan Segarkan Data.</div>'}
- if(authToken){try{loginState(await api('subjects'));const active=sessionStorage.getItem(ACTIVE);if(active){const s=mySubjects.find(x=>x.id===active);if(s?.has_session){const d=await api('resume',{subject_id:active});if(d.status==='submitted')receipt(d);else openExam(d)}else sessionStorage.removeItem(ACTIVE)}}catch(e){if(e.code==='UNAUTHORIZED'||e.code==='FORBIDDEN')clearLogin();showMessage('Periksa sesi peserta',e.message,'error')}}
- else renderSubjects();loading=false;
+ catch(e){publicSubjects=[];$('totalSubjects').textContent='— Mapel';$('totalStudents').textContent='— Siswa';$('scheduleCards').innerHTML='<div class="info-card">Jadwal belum tersambung. Tekan Segarkan Data.</div>'}
+ renderSubjects();
+ const active=sessionStorage.getItem(ACTIVE);
+ if(authToken&&active){try{const d=await api('resume',{subject_id:active});loginState(d);if(d.status==='submitted')receipt(d);else openExam(d)}catch(e){if(e.code==='UNAUTHORIZED'||e.code==='FORBIDDEN')clearLogin();showMessage('Periksa sesi peserta',e.message,'error')}}
+ loading=false;
 }
-$('verifyStudent').onclick=async()=>{
- const num=$('examNumber').value.trim(),pin=$('studentPin').value.trim();
- if(!num||!/^\d{8}$/.test(pin)){showMessage('Data belum lengkap','Masukkan nomor peserta dan PIN pribadi 8 digit.','error');return}
- $('verifyStudent').disabled=true;showMessage('Memeriksa peserta','Menghubungkan ke server...');
- try{loginState(await api('login',{exam_number:num,pin}))}catch(e){showMessage('Verifikasi gagal',e.message,'error')}
- finally{$('studentPin').value='';$('verifyStudent').disabled=false}
-};
-$('switchStudent').onclick=async()=>{try{await api('logout')}catch{}clearLogin()};
+$('examNumber').oninput=()=>{showMessage('Verifikasi Otomatis Peserta','Identitas, kelas, ruangan, dan hak ujian diverifikasi ketika token mapel benar.');updateStart()};
 $('subject').onchange=()=>{$('token').value='';updateStart()};
 $('token').oninput=e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'');updateStart()};
-$('studentPin').oninput=e=>e.target.value=e.target.value.replace(/\D/g,'').slice(0,8);
 $('refresh').onclick=refresh;
 $('examForm').onsubmit=async e=>{
- e.preventDefault();const s=selectedSubject();if(!student||!s)return;
- $('start').disabled=true;showMessage('Menyiapkan sesi','Memeriksa jadwal, hak peserta, dan token...');
- try{const d=await api(s.has_session?'resume':'start',{subject_id:s.id,exam_token:$('token').value});$('token').value='';if(d.status==='submitted')receipt(d);else openExam(d)}
+ e.preventDefault();const s=selectedSubject(),num=$('examNumber').value.trim(),token=$('token').value;if(!num||!s||!/^[A-Z0-9]{6}$/.test(token))return;
+ $('start').disabled=true;showMessage('Memverifikasi peserta','Memeriksa nomor, jadwal, kelas, dan token mapel...');
+ try{const d=await api('start-token',{exam_number:num,subject_id:s.id,exam_token:token});loginState(d);$('token').value='';if(d.status==='submitted')receipt(d);else openExam(d)}
  catch(err){showMessage('Belum dapat memulai ujian',err.message,'error');updateStart()}
 };
 function safeImg(src){
@@ -165,7 +156,7 @@ function receipt(d){
  finished=true;clearTimeout(debounce);clearInterval(clockHandle);clearInterval(pollHandle);pending.clear();sessionStorage.removeItem(ACTIVE);exam=null;$('landing').hidden=true;$('examRoom').hidden=true;$('receiptPage').hidden=false;
  $('receiptMessage').textContent='Jawaban telah terkumpul di server NESAKA CBT. '+(d.essay_pending?'Jawaban esai menunggu penilaian guru.':'Hasil akan disampaikan oleh sekolah.');$('receiptCode').textContent='Nomor bukti: '+(d.receipt||'')+' · '+(d.submitted_at?new Date(d.submitted_at).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB':'');window.scrollTo(0,0)
 }
-$('receiptBack').onclick=()=>{$('receiptPage').hidden=true;$('landing').hidden=false;finished=false;refresh()};
+$('receiptBack').onclick=async()=>{try{await api('logout')}catch{}clearLogin();$('receiptPage').hidden=true;$('landing').hidden=false;finished=false;showMessage('Verifikasi Otomatis Peserta','Pilih mata pelajaran berikutnya dan masukkan token dari pengawas.');refresh()};
 $('prevQuestion').onclick=()=>{if(index>0){index--;renderQuestion()}};$('nextQuestion').onclick=()=>{if(exam&&index<exam.questions.length-1){index++;renderQuestion()}};
 $('markDoubt').onclick=()=>{if(exam){const q=exam.questions[index];queue(q.id,exam.answers[q.id]||'',!exam.doubts[q.id]);renderQuestion()}};
 $('finishExam').onclick=()=>finish(false);
