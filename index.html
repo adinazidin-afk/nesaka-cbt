@@ -180,10 +180,10 @@ function safeImg(src){
  return '<img alt="Gambar soal" src="'+E(src)+'" loading="lazy" referrerpolicy="no-referrer">';
 }
 function updateClock(sec){if(!Number.isFinite(Number(sec)))return;deadlineMono=performance.now()+Math.max(0,Number(sec))*1000}
-function tick(){if(!exam||finished)return;const remaining=Math.max(0,Math.ceil((deadlineMono-performance.now())/1000));const h=Math.floor(remaining/3600),m=Math.floor(remaining%3600/60),s=remaining%60;$('timeLeft').textContent=(h?String(h).padStart(2,'0')+':':'')+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');if(remaining===0&&!submitting&&!guardPaused&&!guardLocked)finish(true)}
+function tick(){if(!exam||finished)return;const remaining=Math.max(0,Math.ceil((deadlineMono-performance.now())/1000));const h=Math.floor(remaining/3600),m=Math.floor(remaining%3600/60),s=remaining%60;$('timeLeft').textContent=(h?String(h).padStart(2,'0')+':':'')+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');if(remaining===0&&!submitting&&!guardPaused&&!guardLocked&&performance.now()>=nextAutoSubmitAt)finish(true)}
 function openExam(d){
  if(!d.questions?.length){showMessage('Soal belum tersedia','Hubungi proktor.','error');return}
- exam={...d,answers:{...(d.answers||{})},doubts:{...(d.doubts||{})}};index=0;pending.clear();finished=false;submitting=false;restorePendingAnswers();
+ exam={...d,answers:{...(d.answers||{})},doubts:{...(d.doubts||{})}};index=0;pending.clear();finished=false;submitting=false;nextAutoSubmitAt=0;restorePendingAnswers();
  sessionStorage.setItem(ACTIVE,d.subject_id);$('landing').hidden=true;$('receiptPage').hidden=true;$('examRoom').hidden=false;$('examTitle').textContent=d.subject_name;$('examIdentity').textContent=d.student_name+' · '+(student?.class_name||'')+' · Ruang '+(student?.room||'');updateClock(d.remaining_seconds);renderQuestion();setStatus('Terhubung ke server');window.scrollTo(0,0);clearInterval(clockHandle);clearInterval(pollHandle);clockHandle=setInterval(tick,500);pollHandle=setInterval(heartbeat,15000+Math.floor(Math.random()*6000));document.body.classList.add('exam-active');guardPaused=true;guardLocked=false;guardArmed=false;guardCount=0;$('examWarning').hidden=true;$('violationCounter').textContent='Pelanggaran 0/3';$('violationCounter').classList.remove('warned');restoreGuardPending();showGuard('Persiapan Ujian','Kembali ke layar penuh untuk melanjutkan.');initializeGuard();tick()
 }
 function renderNav(){
@@ -203,10 +203,13 @@ function renderQuestion(){
 
 const PENDING_STORE='nesaka-pending-answers-v1';
 let heartbeatBusy=false;
+let nextAutoSubmitAt=0;
+
 function pendingKey(){return exam?.session_id?PENDING_STORE+':'+exam.session_id:null}
 function persistPendingAnswers(){const key=pendingKey();if(!key)return;try{if(pending.size)sessionStorage.setItem(key,JSON.stringify([...pending.values()]));else sessionStorage.removeItem(key)}catch{if(pending.size)setStatus('Penyimpanan lokal tidak tersedia. Jangan tutup halaman.',true)}}
+// Keep unconfirmed answers in the current browser session; never erase on an incomplete receipt.
 function restorePendingAnswers(){const key=pendingKey();if(!key)return;try{const entries=JSON.parse(sessionStorage.getItem(key)||'[]'),valid=new Set(exam.questions.map(q=>q.id));for(const v of entries){if(!valid.has(v.question_id)||typeof v.answer!=='string')continue;pending.set(v.question_id,v);exam.answers[v.question_id]=v.answer;if(v.doubt)exam.doubts[v.question_id]=true;else delete exam.doubts[v.question_id]}}catch{}}
-function queue(id,answer,doubt,delay=false){if(!exam||submitting||finished||guardPaused||guardLocked)return;exam.answers[id]=answer;if(doubt)exam.doubts[id]=true;else delete exam.doubts[id];pending.set(id,{question_id:id,answer,doubt});setStatus('Menyimpan jawaban...');persistPendingAnswers();clearTimeout(debounce);debounce=setTimeout(()=>drain(),delay?700:250+Math.floor(Math.random()*400))}
+function queue(id,answer,doubt,delay=false){if(!exam||submitting||finished||guardPaused||guardLocked||performance.now()>=deadlineMono)return;exam.answers[id]=answer;if(doubt)exam.doubts[id]=true;else delete exam.doubts[id];pending.set(id,{question_id:id,answer,doubt});setStatus('Menyimpan jawaban...');persistPendingAnswers();clearTimeout(debounce);debounce=setTimeout(()=>drain(),delay?700:250+Math.floor(Math.random()*400))}
 async function drain(){
  if(saving)return saving;
  if(!exam||finished)return true;
@@ -232,13 +235,13 @@ async function finish(automatic=false){
  submitting=true;$('finishExam').disabled=true;clearTimeout(debounce);
  try{setStatus(automatic?'Waktu habis. Mengirim jawaban...':'Mengumpulkan ujian...');
  const ok=await drain();if(finished)return;
- if(!ok&&!automatic){setStatus('Masih ada jawaban yang belum tersimpan. Coba lagi setelah koneksi pulih.',true);return}
+ if(!ok){nextAutoSubmitAt=performance.now()+5000;setStatus('Masih ada jawaban belum terkonfirmasi. Jangan tutup halaman; hubungi pengawas bila waktu habis.',true);return}
  const d=await api('submit',{subject_id:exam.subject_id});if(d.status!=='submitted')throw Error('Belum ada konfirmasi pengumpulan');receipt(d)
- }catch(e){setStatus('Pengumpulan belum terkonfirmasi: '+e.message+' · coba kembali',true);if(automatic&&exam&&!finished){deadlineMono=performance.now()+5000}}
+ }catch(e){setStatus('Pengumpulan belum terkonfirmasi: '+e.message+' · coba kembali',true);if(automatic&&exam&&!finished){nextAutoSubmitAt=performance.now()+5000}}
  finally{submitting=false;if(!finished)$('finishExam').disabled=false}
 }
 function receipt(d){
- const unsaved=pending.size;const oldKey=pendingKey();if(oldKey){try{sessionStorage.removeItem(oldKey)}catch{}}finished=true;guardArmed=false;guardPaused=true;guardLocked=false;guardPending=null;sessionStorage.removeItem(GUARD_STORE);$('guardOverlay').hidden=true;document.body.classList.remove('exam-active');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});clearTimeout(debounce);clearInterval(clockHandle);clearInterval(pollHandle);pending.clear();sessionStorage.removeItem(ACTIVE);exam=null;$('landing').hidden=true;$('examRoom').hidden=true;$('receiptPage').hidden=false;
+ const unsaved=pending.size;const oldKey=pendingKey();if(unsaved)persistPendingAnswers();else if(oldKey){try{sessionStorage.removeItem(oldKey)}catch{}}finished=true;guardArmed=false;guardPaused=true;guardLocked=false;guardPending=null;sessionStorage.removeItem(GUARD_STORE);$('guardOverlay').hidden=true;document.body.classList.remove('exam-active');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});clearTimeout(debounce);clearInterval(clockHandle);clearInterval(pollHandle);pending.clear();sessionStorage.removeItem(ACTIVE);exam=null;$('landing').hidden=true;$('examRoom').hidden=true;$('receiptPage').hidden=false;
  $('receiptMessage').textContent='Jawaban telah terkumpul di server NESAKA CBT. '+(d.essay_pending?'Jawaban esai menunggu penilaian guru.':'Hasil akan disampaikan oleh sekolah.');$('receiptCode').textContent='Nomor bukti: '+(d.receipt||'')+' · '+(d.submitted_at?new Date(d.submitted_at).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB':'');if(unsaved)$('receiptMessage').textContent+=' Ada '+unsaved+' perubahan yang belum terkonfirmasi server saat sesi ditutup. Laporkan kepada pengawas untuk memeriksa hasil.';window.scrollTo(0,0)
 }
 $('receiptBack').onclick=async()=>{try{await api('logout')}catch{}clearLogin();$('receiptPage').hidden=true;$('landing').hidden=false;finished=false;showMessage('Verifikasi Otomatis Peserta','Pilih mata pelajaran berikutnya dan masukkan token dari pengawas.');refresh()};
