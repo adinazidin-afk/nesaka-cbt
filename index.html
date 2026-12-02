@@ -141,11 +141,11 @@ function loginState(d){
 }
 function clearLogin(){student=null;authToken='';sessionStorage.removeItem(STORE);sessionStorage.removeItem(ACTIVE);$('token').value='';updateStart()}
 async function refresh({resume=false,force=false}={}){
- if(loading||exam||starting||(!force&&document.hidden)||$('landing').hidden)return;loading=true;
+ if(loading||exam||starting||(!force&&(document.hidden||Date.now()-lastSync<60000))||$('landing').hidden)return;loading=true;
  const button=$('refresh');button.disabled=true;
  const ctrl=new AbortController();const timeout=setTimeout(()=>ctrl.abort(),12000);
  try{
-  const res=await fetch('/api/jadwal?t='+Date.now(),{cache:'no-store',signal:ctrl.signal});if(!res.ok)throw Error('HTTP '+res.status);
+  const res=await fetch('/api/jadwal',{signal:ctrl.signal});if(!res.ok)throw Error('HTTP '+res.status);
   const d=await res.json();if(!Array.isArray(d.subjects)||!Number.isFinite(Number(d.studentCount)))throw Error('Respons jadwal tidak valid');
   const selected=$('subject').value;const oldSubject=publicSubjects.find(s=>s.id===selected);const newSubject=d.subjects.find(s=>s.id===selected);
   if(selected&&(!newSubject||JSON.stringify(oldSubject)!==JSON.stringify(newSubject)))$('token').value='';
@@ -156,7 +156,7 @@ async function refresh({resume=false,force=false}={}){
   $('syncStatus').textContent='● Terhubung Supabase · Sinkron terakhir '+new Date(d.syncedAt||Date.now()).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB · '+Number(d.activeStudentCount??d.studentCount).toLocaleString('id-ID')+' peserta aktif';
   $('syncStatus').style.color='#47dba5';if(changed){renderPublic();renderSubjects()}else updateStart();
  }catch(e){
-  scheduleHealthy=false;$('syncStatus').textContent='Koneksi Supabase belum berhasil. '+(lastSync?'Jadwal terakhir masih ditampilkan; ':'')+'Segarkan Data untuk mencoba kembali.';$('syncStatus').style.color='#ffb3c1';
+  scheduleHealthy=!!lastSync&&Date.now()-lastSync<300000;$('syncStatus').textContent='Koneksi Supabase belum berhasil. '+(lastSync?'Jadwal terakhir masih ditampilkan; ':'')+'Segarkan Data untuk mencoba kembali.';$('syncStatus').style.color='#ffb3c1';
   if(!lastSync){$('totalSubjects').textContent='— Mapel';$('totalStudents').textContent='— Siswa';$('scheduleCards').innerHTML='<div class="info-card">Jadwal belum tersambung. Tekan Segarkan Data.</div>'}
   updateStart();
  }finally{clearTimeout(timeout);loading=false;button.disabled=false}
@@ -331,9 +331,9 @@ roleButtons.forEach(b=>b.disabled=true);renderSubjects();
  finally{initializingPortal=false;roleButtons.forEach(b=>b.disabled=false);if(!exam&&['admin','proktor'].includes(requestedRole))setPortalRole(requestedRole,requestedView)}
 })();
 
-function scheduleRefresh(){setTimeout(async()=>{try{await refresh()}finally{scheduleRefresh()}},20000+Math.floor(Math.random()*10000))}
+function scheduleRefresh(){setTimeout(async()=>{try{await refresh()}finally{scheduleRefresh()}},90000+Math.floor(Math.random()*60000))}
 scheduleRefresh();
 window.addEventListener('storage',e=>{if(e.key==='nesaka-cbt-sync')refresh({force:true})});
-window.addEventListener('focus',()=>{if(!exam&&Date.now()-lastSync>3000)refresh()});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!exam)refresh()});
+window.addEventListener('focus',()=>{if(!exam&&Date.now()-lastSync>60000)refresh()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!exam&&Date.now()-lastSync>60000)refresh()});
 </script></body></html>
